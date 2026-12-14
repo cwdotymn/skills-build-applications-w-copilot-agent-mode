@@ -30,20 +30,21 @@ OctoFit Tracker is a three-tier application for a school fitness program. The st
 
 Record your plan here before editing code.
 
-- Presentation tier decision:
-- Logic tier decision:
-- Data tier decision:
-- Activity tracking approach:
-- Team management approach:
-- Leaderboard approach:
-- Workout suggestions approach:
+- Presentation tier decision: Keep the React pages focused on presentation and call the API through the shared frontend client. Use the existing relative `/api` routes and Vite proxy; each page must expose accessible loading, empty, and error states and render returned API data rather than hard-coded fixtures.
+- Logic tier decision: Keep Express route handlers thin. Put input validation, database lookups, and business rules in service functions; return deliberate 4xx responses for invalid input, malformed or missing references, and unknown users rather than leaking database cast errors as 500 responses.
+- Data tier decision: Enforce required fields and valid values in Mongoose schemas, including relationship references and default empty team-member arrays. Keep demo seeding idempotent with upserts, preserve unrelated records, and remove a seeded user's membership from a previous team when that user is moved.
+- Activity tracking approach: Accept `userId`, `teamId`, `type`, and positive `minutes`; validate both IDs and confirm the referenced user and team exist before writing. Store the corresponding references, activity type, minutes, creation time, and computed points. Use one point per minute, consistent with the seeded and contract-test activity records.
+- Team management approach: Require a name and mascot, default omitted members to an empty array, and store member IDs as user references. Reject invalid team input with a 4xx response.
+- Leaderboard approach: Sum persisted activity points per team, return each team's name and total, order totals descending with a deterministic tie-break, and assign ranks starting at 1.
+- Workout suggestions approach: Find the user by email and return a 4xx response when no user matches. Prefer a workout matching the user's fitness goal, use recent activity as a fallback or tie-break, and include a reason tied to the goal or activity pattern.
 
 ## Test plan
 
-Record the commands you run and what each failure means.
+Run the focused contract tests while implementing, then run both builds and the full backend suite before considering the tier complete. The initial failing tests are the expected red baseline; record the failures, then use these checks to confirm the implementation addresses them:
 
-- Data-tier command: `npm run test:data --prefix octofit-tracker/backend`
-- API command: `npm run test:api --prefix octofit-tracker/backend`
-- Frontend command: `npm test --prefix octofit-tracker/frontend`
-- Backend build command: `npm run build --prefix octofit-tracker/backend`
-- Frontend build command: `npm run build --prefix octofit-tracker/frontend`
+- `npm run test:data --prefix octofit-tracker/backend`: checks required model fields, defaults, references, and safe, idempotent seeding. Failures point to schema constraints or fixture reconciliation/preservation.
+- `npm run test:api --prefix octofit-tracker/backend`: checks activity and team validation/creation, leaderboard aggregation and ordering, and user-specific workout suggestions. Failures point to route/service behavior, persistence, or response contract mismatches.
+- `npm test --prefix octofit-tracker/backend`: runs the complete backend regression suite, including both data and API contracts. Any failure means a backend contract or regression remains unresolved.
+- `npm test --prefix octofit-tracker/frontend`: checks API-driven rendering, workout request selection, and accessible loading, empty, and error states on each page. Failures point to presentation behavior, API-client use, or accessibility-state handling.
+- `npm run build --prefix octofit-tracker/backend`: type-checks the backend; failures indicate TypeScript or backend integration errors.
+- `npm run build --prefix octofit-tracker/frontend`: type-checks and bundles the frontend; failures indicate TypeScript, import, or Vite build errors.
