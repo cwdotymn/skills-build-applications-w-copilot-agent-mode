@@ -6,6 +6,7 @@ import test from 'node:test';
 import { checkFinalComposition, checks, protectedContracts, verifyContracts } from '../.github/scripts/grade-step.mjs';
 import { validateExercise } from '../.github/scripts/validate-exercise.mjs';
 
+
 const repositoryRoot = path.resolve(import.meta.dirname, '..');
 function temp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'octofit-validation-')); }
 function write(root, file, content) { const p = path.join(root, file); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, content); }
